@@ -1,4 +1,4 @@
-name: "Build and Publish, Deploy Docker Image"
+name: Django CI and k0s deployment
 
 on:
   workflow_dispatch:
@@ -8,6 +8,18 @@ on:
     paths:
       - "**"
       - "!.github/**"
+      # The digest pin lands here; building it again would loop.
+      - "!k8s/kustomization.yaml"
+  pull_request:
+    branches:
+      - "main"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   test:
@@ -40,25 +52,16 @@ jobs:
       - name: Collect static files
         run: uv run python manage.py collectstatic --no-input --dry-run
 
-  build-publish:
+  deployment:
     needs: test
-    uses: chnm/.github/.github/workflows/django--build-publish.yml@main
-    secrets: inherit
+    permissions:
+      contents: write   # the reusable pins the digest back to this repository
+    uses: chnm/.github/.github/workflows/django--k0s.yml@33481c3e14d9ca408396865acec1ca1b3664110d # pinned; bump deliberately
     with:
-
-      container-registry: "ghcr.io"
-      container-image-name: "graffitihouse"
-
-      django-context-root: "."
-
-      website-devl-fqdn: "dev.civilwargraffiti.org"
-      website-prod-fqdn: "dev.civilwargraffiti.org"
-
-  deploy:
-    uses: chnm/.github/.github/workflows/django--deploy.yml@main
-    needs: [build-publish]
-    if: github.ref == 'refs/heads/main'
-    secrets: inherit
-    with:
-      website-devl-fqdn: "dev.civilwargraffiti.org"
-      website-prod-fqdn: "dev.civilwargraffiti.org"
+      image: rrchnm/graffitihouse
+      # Argo CD tracks main (dev.civilwargraffiti.org). Pull requests only build.
+      ref: main
+    secrets:
+      ZOT_TOKEN: ${{ secrets.ZOT_TOKEN }}
+      # Org pin GitHub App: main's ruleset must let it push the digest pin.
+      PIN_APP_PRIVATE_KEY: ${{ secrets.PIN_APP_PRIVATE_KEY }}

@@ -1,0 +1,95 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: graffitihouse
+
+resources:
+- app-deploy.yaml
+- https-redirect.yaml
+- netpol.yaml
+
+# Shared Django deployment: https://forge.rrchnm.internal/rrchnm-systems/k8s-django
+# Pinned by commit; bump every ref together. media goes after backup so the
+# backup includes the uploaded files.
+components:
+- https://forge.rrchnm.internal/rrchnm-systems/k8s-django//components/app?ref=dc8d0e801c0033b3702fe26f0b0bb6c75501023e
+- https://forge.rrchnm.internal/rrchnm-systems/k8s-django//components/postgres?ref=dc8d0e801c0033b3702fe26f0b0bb6c75501023e
+- https://forge.rrchnm.internal/rrchnm-systems/k8s-django//components/backup?ref=dc8d0e801c0033b3702fe26f0b0bb6c75501023e
+- https://forge.rrchnm.internal/rrchnm-systems/k8s-django//components/media?ref=dc8d0e801c0033b3702fe26f0b0bb6c75501023e
+
+# Comments go here, never inside a `patch: |-` body or above a `- patch:`
+# item: CI's `kustomize edit set image` copies `#` lines out of block scalars
+# as new comments on every digest pin, and hoists item comments above
+# `patches:`.
+#
+# App memory: three Gunicorn workers, and deriving a graffiti photo opens a
+# full wall image in Pillow; 1Gi instead of the 512Mi component default.
+# Volume sizes are immutable after the first sync and are not enforced by
+# local-path: 4Gi for Postgres (11 MB at cutover) and 32Gi for media (2.0 GiB
+# at cutover). Backup at 05:30 ET, clear of apiary 02:45, relec 03:15, canary
+# 03:30, ct 03:45, dissdb 04:15, petitions 04:45, whiteboard 05:00 and
+# mappingviolence 05:15.
+patches:
+- patch: |-
+    apiVersion: apps/v1
+    kind: Deployment
+    metadata: { name: app }
+    spec:
+      template:
+        spec:
+          containers:
+            - name: app
+              resources:
+                limits: { memory: 1Gi }
+  target:
+    kind: Deployment
+    name: app
+- patch: |-
+    - op: replace
+      path: /spec/volumeClaimTemplates/0/spec/resources/requests/storage
+      value: 4Gi
+  target:
+    kind: StatefulSet
+    name: postgres
+- patch: |-
+    - op: replace
+      path: /spec/resources/requests/storage
+      value: 32Gi
+  target:
+    kind: PersistentVolumeClaim
+    name: media
+- patch: |-
+    - op: replace
+      path: /spec/schedule
+      value: "30 5 * * *"
+  target:
+    kind: CronJob
+    name: postgres-backup
+
+# Copy the pinned image into IMAGE_DIGEST. Must live here: replacements in
+# components run before `images:` below.
+replacements:
+- source:
+    fieldPath: spec.template.spec.containers.[name=app].image
+    kind: Deployment
+    name: app
+    options:
+      delimiter: '@'
+      index: 1
+  targets:
+  - fieldPaths:
+    - spec.template.spec.containers.[name=app].env.[name=IMAGE_DIGEST].value
+    select:
+      kind: Deployment
+      name: app
+
+# Two entries on purpose: `app` -> the real name, then the real name -> its
+# digest. CI (chnm/.github update-deploy-digests) pins with
+# `kustomize edit set image` and only updates an entry named after the real
+# image. Keep that the only `digest:` line; the first main build replaces
+# this placeholder.
+images:
+- name: app
+  newName: oci.rrchnm.internal/rrchnm/graffitihouse
+- digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
+  name: oci.rrchnm.internal/rrchnm/graffitihouse
