@@ -1,8 +1,8 @@
 from django.conf import settings
-from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import include, path, re_path
 from django.views.generic import RedirectView
+from django.views.static import serve
 
 from .views import health_check
 
@@ -20,7 +20,10 @@ urlpatterns = [
     path("people/", include("people.urls")),
     path("prose/", include("prose.urls")),
     re_path(r"^taggit/", include("taggit_selectize.urls")),
-] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+    # `static()` is a no-op without DEBUG; media on a volume is served by
+    # Django in production too.
+    re_path(r"^media/(?P<path>.*)$", serve, {"document_root": settings.MEDIA_ROOT}),
+]
 
 if settings.DEV_TOOLS:
     urlpatterns += [path("__reload__", include("django_browser_reload.urls"))]

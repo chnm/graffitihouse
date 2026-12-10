@@ -291,6 +291,18 @@ if default_database["ENGINE"] == "django.db.backends.postgresql":
         database_options.setdefault("sslmode", sslmode)
     if sslrootcert:
         database_options.setdefault("sslrootcert", sslrootcert)
+    # Set by the k8s-django migrate Job so a migration blocked behind the
+    # nightly pg_dump fails and retries instead of queueing app queries behind
+    # its lock.
+    if lock_timeout := env("DB_LOCK_TIMEOUT", default="").strip():
+        database_options["options"] = " ".join(
+            option
+            for option in (
+                database_options.get("options", "").strip(),
+                f"-c lock_timeout={lock_timeout}",
+            )
+            if option
+        )
     if DATABASE_READ_ONLY:
         existing_options = database_options.get("options", "").strip()
         database_options["options"] = " ".join(
