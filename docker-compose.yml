@@ -31,9 +31,9 @@ services:
       - RUN_MIGRATIONS=${RUN_MIGRATIONS:-True}
     command: >
         sh -c "if [ \"$$RUN_MIGRATIONS\" = \"True\" ]; then
-                 uv run --no-sync python manage.py migrate;
+                 python manage.py migrate;
                fi &&
-               exec uv run --no-sync python manage.py runserver 0.0.0.0:8000"
+               exec python manage.py runserver 0.0.0.0:8000"
     depends_on:
       db:
         condition: service_healthy
