@@ -88,6 +88,14 @@ The most common Make targets are:
 Production images install exactly the versions in `uv.lock`; update the
 lockfile whenever dependency constraints change.
 
+## Deployment
+
+The site runs on the RRCHNM k0s cluster at <https://dev.civilwargraffiti.org>.
+A push to `main` builds the image, pins its digest in `k8s/kustomization.yaml`,
+and Argo CD deploys the `k8s/` overlay, built from the shared
+[k8s-django](https://forge.rrchnm.internal/rrchnm-systems/k8s-django)
+components. PostgreSQL and the uploaded media are backed up nightly.
+
 ## Front end
 
 There is no front-end build step. The public site's styles are plain CSS in
