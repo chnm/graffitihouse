@@ -12,10 +12,10 @@ resources:
 # Pinned by commit; bump every ref together. media goes after backup so the
 # backup includes the uploaded files.
 components:
-- https://forge.rrchnm.internal/rrchnm-systems/k8s-django//components/app?ref=dc8d0e801c0033b3702fe26f0b0bb6c75501023e
-- https://forge.rrchnm.internal/rrchnm-systems/k8s-django//components/postgres?ref=dc8d0e801c0033b3702fe26f0b0bb6c75501023e
-- https://forge.rrchnm.internal/rrchnm-systems/k8s-django//components/backup?ref=dc8d0e801c0033b3702fe26f0b0bb6c75501023e
-- https://forge.rrchnm.internal/rrchnm-systems/k8s-django//components/media?ref=dc8d0e801c0033b3702fe26f0b0bb6c75501023e
+- https://forge.rrchnm.internal/rrchnm-systems/k8s-django//components/app?ref=87305bece70d8d5d16592d7532936a9f8126b0bb
+- https://forge.rrchnm.internal/rrchnm-systems/k8s-django//components/postgres?ref=87305bece70d8d5d16592d7532936a9f8126b0bb
+- https://forge.rrchnm.internal/rrchnm-systems/k8s-django//components/backup?ref=87305bece70d8d5d16592d7532936a9f8126b0bb
+- https://forge.rrchnm.internal/rrchnm-systems/k8s-django//components/media?ref=87305bece70d8d5d16592d7532936a9f8126b0bb
 
 # Comments go here, never inside a `patch: |-` body or above a `- patch:`
 # item: CI's `kustomize edit set image` copies `#` lines out of block scalars
