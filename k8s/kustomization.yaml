@@ -91,5 +91,5 @@ replacements:
 images:
 - name: app
   newName: oci.rrchnm.internal/rrchnm/graffitihouse
-- digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
+- digest: sha256:027a1228d4e8c9883969665382740539cebd63b8950cf260c4e43c22a50037e8
   name: oci.rrchnm.internal/rrchnm/graffitihouse
